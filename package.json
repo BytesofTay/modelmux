@@ -1,0 +1,41 @@
+{
+  "name": "modelmux",
+  "version": "0.1.0",
+  "description": "A provider-agnostic LLM gateway: one API in front of OpenAI, Anthropic, Google and OpenRouter, with routing, fallback, retries, JSON-schema checks and cost logging.",
+  "type": "module",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "author": "Tayllor Robertson",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BytesofTay/modelmux.git"
+  },
+  "homepage": "https://github.com/BytesofTay/modelmux#readme",
+  "bugs": "https://github.com/BytesofTay/modelmux/issues",
+  "keywords": ["llm", "gateway", "openai", "anthropic", "gemini", "openrouter", "json-schema", "structured-output", "fallback"],
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.2",
+    "@types/supertest": "^6.0.2",
+    "supertest": "^7.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
