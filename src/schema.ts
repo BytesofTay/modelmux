@@ -38,6 +38,22 @@ export function checkOutput(text: string, validate: ValidateFunction): CheckResu
   return { ok: true, value };
 }
 
+/** The follow-up that shows a model its own invalid reply and asks for a corrected one. */
+export function repairMessages<M extends { role: string; content: string }>(
+  messages: M[],
+  badReply: string,
+  error: string,
+): { role: "system" | "user" | "assistant"; content: string }[] {
+  return [
+    ...(messages as { role: "system" | "user" | "assistant"; content: string }[]),
+    { role: "assistant", content: badReply },
+    {
+      role: "user",
+      content: `That reply was not valid (${error}). Reply again with only the corrected JSON.`,
+    },
+  ];
+}
+
 export function schemaInstruction(schema: Record<string, unknown>): string {
   return (
     "Reply with only a JSON value, no prose and no code fences. " +

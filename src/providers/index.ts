@@ -31,6 +31,7 @@ export function providersFromEnv(env: NodeJS.ProcessEnv = process.env): Provider
         "https://openrouter.ai/api/v1",
         env.OPENROUTER_API_KEY,
         { "x-title": "modelmux" },
+        "max_tokens",
       ),
     );
   }

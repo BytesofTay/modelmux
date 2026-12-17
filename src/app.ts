@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
-import type { GatewayConfig } from "./config.js";
+import { aliasTargets, expandSteps, type GatewayConfig } from "./config.js";
 import { AllTargetsFailedError } from "./errors.js";
 import { RequestLog } from "./log.js";
 import type { ProviderRegistry } from "./providers/index.js";
@@ -42,7 +42,25 @@ export function createApp(deps: AppDeps) {
   });
 
   app.get("/v1/routes", (_req, res) => {
-    res.json({ defaultRoute: deps.config.defaultRoute, routes: deps.config.routes });
+    const { routes, models } = deps.config;
+    const expanded = Object.fromEntries(
+      Object.entries(routes).map(([name, steps]) => [name, expandSteps(steps, models)]),
+    );
+    res.json({ defaultRoute: deps.config.defaultRoute, routes, expanded });
+  });
+
+  // Each named model, which way it goes today, and whether that path has a key.
+  app.get("/v1/models", (_req, res) => {
+    const models = Object.entries(deps.config.models).map(([name, alias]) => {
+      const targets = aliasTargets(name, alias).map((t) => ({
+        ...t,
+        path: t.provider === "openrouter" ? "openrouter" : "direct",
+        available: deps.providers.has(t.provider),
+      }));
+      const active = targets.find((t) => t.available);
+      return { name, stage: alias.stage, activePath: active?.path ?? "none", targets };
+    });
+    res.json({ models });
   });
 
   app.post("/v1/chat", async (req: Request, res: Response, next: NextFunction) => {

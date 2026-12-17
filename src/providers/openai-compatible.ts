@@ -12,13 +12,15 @@ export class OpenAICompatibleProvider implements Provider {
     private readonly baseUrl: string,
     private readonly apiKey: string,
     private readonly extraHeaders: Record<string, string> = {},
+    /** OpenAI's current name is max_completion_tokens; OpenRouter documents max_tokens. */
+    private readonly maxTokensField: "max_completion_tokens" | "max_tokens" = "max_completion_tokens",
   ) {}
 
   async complete(req: ProviderRequest): Promise<ProviderResponse> {
     const body: Record<string, unknown> = {
       model: req.model,
       messages: req.messages,
-      max_completion_tokens: req.maxTokens,
+      [this.maxTokensField]: req.maxTokens,
     };
     if (req.temperature !== undefined) body.temperature = req.temperature;
     if (req.wantJson) body.response_format = { type: "json_object" };

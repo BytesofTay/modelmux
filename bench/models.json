@@ -1,0 +1,18 @@
+{
+  "_note": "Prices are USD per million tokens from OpenRouter's public model list (https://openrouter.ai/api/v1/models) on pricesCheckedOn. All real models run through OpenRouter, so one OPENROUTER_API_KEY covers the lineup. reasoning=true means the model can spend hidden thinking tokens, billed as output. default=true models run when --models is not given. direct = the same model on its vendor's own API; --with-direct also runs it when that vendor's key is in .env (if those calls error, check the vendor's model id).",
+  "pricesCheckedOn": "2026-12-17",
+  "models": [
+    {"id": "openrouter/openai/gpt-5-mini", "inputPerMTok": 0.25, "outputPerMTok": 2.0, "reasoning": true, "default": true, "direct": "openai/gpt-5-mini"},
+    {"id": "openrouter/openai/gpt-6-luna", "inputPerMTok": 0.1, "outputPerMTok": 0.5, "reasoning": true, "default": true, "direct": "openai/gpt-6-luna"},
+    {"id": "openrouter/anthropic/claude-haiku-5.5", "inputPerMTok": 0.1, "outputPerMTok": 0.5, "reasoning": true, "default": true, "direct": "anthropic/claude-haiku-5-5"},
+    {"id": "openrouter/anthropic/claude-sonnet-5.5", "inputPerMTok": 2.0, "outputPerMTok": 10.0, "reasoning": true, "default": true, "direct": "anthropic/claude-sonnet-5-5"},
+    {"id": "openrouter/google/gemini-3.8-flash", "inputPerMTok": 0.825, "outputPerMTok": 4.125, "reasoning": true, "default": true, "direct": "google/gemini-3.8-flash"},
+    {"id": "openrouter/google/gemini-2.5-flash-lite", "inputPerMTok": 0.1, "outputPerMTok": 0.4, "reasoning": true, "default": true, "direct": "google/gemini-2.5-flash-lite"},
+    {"id": "openrouter/deepseek/deepseek-v4.1-flash-1214", "inputPerMTok": 0.034, "outputPerMTok": 0.46, "reasoning": true, "default": true},
+    {"id": "openrouter/qwen/qwen4-35b-a3b", "inputPerMTok": 0.02, "outputPerMTok": 0.15, "reasoning": true, "default": true},
+    {"id": "openrouter/mistralai/mistral-small-2603", "inputPerMTok": 0.15, "outputPerMTok": 0.6, "reasoning": true, "default": true},
+    {"id": "openrouter/meta-llama/llama-4-maverick", "inputPerMTok": 0.35, "outputPerMTok": 1.0, "reasoning": false, "default": true},
+    {"id": "mock/oracle", "inputPerMTok": 0, "outputPerMTok": 0, "reasoning": false, "default": false},
+    {"id": "mock/sloppy", "inputPerMTok": 0, "outputPerMTok": 0, "reasoning": false, "default": false}
+  ]
+}

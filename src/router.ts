@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { ValidateFunction } from "ajv";
-import { parseTarget, type GatewayConfig } from "./config.js";
+import { expandSteps, parseTarget, validateConfig, type GatewayConfig } from "./config.js";
 import { AllTargetsFailedError, ProviderError } from "./errors.js";
 import type { ProviderRegistry } from "./providers/index.js";
-import { checkOutput, compileSchema, schemaInstruction } from "./schema.js";
+import { checkOutput, compileSchema, repairMessages, schemaInstruction } from "./schema.js";
 import type { Attempt, ChatRequest, ChatResult, Message, Target, Usage } from "./types.js";
 
 export class BadRequestError extends Error {}
@@ -24,24 +24,33 @@ export class Router {
   constructor(private readonly deps: RouterDeps) {
     this.sleep = deps.sleep ?? defaultSleep;
     this.now = deps.now ?? Date.now;
+    validateConfig(deps.config);
   }
 
   /** The ordered list of targets this request may use. */
   resolveTargets(req: ChatRequest): Target[] {
+    const { routes, models, defaultRoute } = this.deps.config;
     if (req.model) {
+      // A name from `models` (e.g. "gpt-5-mini"), or one exact "provider/model" target.
+      const alias = models[req.model];
+      if (alias) return expandSteps([req.model], models);
+      if (!req.model.includes("/")) {
+        const known = Object.keys(models).join(", ") || "none";
+        throw new BadRequestError(`unknown model "${req.model}": use a configured name (${known}) or "provider/model"`);
+      }
       try {
         return [parseTarget(req.model)];
       } catch (err) {
         throw new BadRequestError((err as Error).message);
       }
     }
-    const name = req.route ?? this.deps.config.defaultRoute;
-    const targets = this.deps.config.routes[name];
-    if (!targets) {
-      const known = Object.keys(this.deps.config.routes).join(", ");
+    const name = req.route ?? defaultRoute;
+    const steps = routes[name];
+    if (!steps) {
+      const known = Object.keys(routes).join(", ");
       throw new BadRequestError(`unknown route "${name}" (known: ${known})`);
     }
-    return targets;
+    return expandSteps(steps, models);
   }
 
   async chat(req: ChatRequest): Promise<ChatResult> {
@@ -132,14 +141,7 @@ export class Router {
         if (repairs < config.maxRepairAttempts) {
           repairs++;
           // Show the model its own answer and what was wrong with it.
-          messages = [
-            ...messages,
-            { role: "assistant", content },
-            {
-              role: "user",
-              content: `That reply was not valid (${check.error}). Reply again with only the corrected JSON.`,
-            },
-          ];
+          messages = repairMessages(messages, content, check.error);
           continue;
         }
         break; // next target

@@ -45,6 +45,7 @@ curl -s localhost:8787/v1/chat -H 'content-type: application/json' -d '{
 | --- | --- | --- |
 | `POST` | `/v1/chat` | Run a chat request through a route (or a pinned model) |
 | `GET` | `/v1/routes` | The configured routes and their fallback order |
+| `GET` | `/v1/models` | Each named model, its stage, and which path (vendor API or OpenRouter) it takes with the keys you have |
 | `GET` | `/v1/logs?limit=50` | Recent requests, newest first, with every attempt |
 | `GET` | `/v1/stats` | Success rate, fallback count, cost, and p50/p95 latency per model |
 | `GET` | `/health` | Which providers are configured |
@@ -116,9 +117,33 @@ request ──► resolve targets (route list, or the one pinned model)
 
 ## Configuration
 
-Everything is in [`src/config.ts`](src/config.ts): routes (ordered fallback lists), prices per
-million tokens, retries, repair attempts, timeout and backoff. Model IDs change often; check
-each provider's model list and pricing page and update the config to match.
+Everything is in [`src/config.ts`](src/config.ts): named models, routes (ordered fallback lists),
+prices per million tokens, retries, repair attempts, timeout and backoff. Model IDs change often;
+check each provider's model list and pricing page and update the config to match.
+
+### Try on OpenRouter, move proven models to the vendor's API
+
+A common way to run models in production: try new models through OpenRouter (one key reaches
+every vendor), keep niche vendors there, and once a model has proven itself for a real use case,
+call the vendor's own API, which is often faster and cheaper. modelmux builds that in:
+
+```ts
+models: {
+  "gpt-5-mini":     { stage: "proven",       direct: "openai/gpt-5-mini", openrouter: "openai/gpt-5-mini" },
+  "deepseek-flash": { stage: "experimental", openrouter: "deepseek/deepseek-v4.1-flash-1214" },
+},
+routes: { fast: ["gpt-5-mini", "gemini-flash", "claude-haiku"] },
+```
+
+- **experimental**: OpenRouter only.
+- **proven**: the vendor API first, with OpenRouter as the backup if the vendor is down.
+- Until you add a vendor's key, its direct target is skipped and OpenRouter answers. Adding
+  `OPENAI_API_KEY` to `.env` is the whole switch; no code changes.
+- Send `"model": "gpt-5-mini"` to use a named model, or `"model": "openai/gpt-5-mini"` to pin
+  one exact target. `GET /v1/models` shows which path each name takes right now.
+- Direct isn't always faster or cheaper, so measure it: `npm run bench -- --with-direct` runs each
+  model through both paths and adds a "Direct API vs OpenRouter" table to the report.
+- A route that names an unknown model fails at startup, not on the first request.
 
 ## Project layout
 
@@ -129,9 +154,25 @@ src/
   router.ts            routing, retries, fallback, JSON repair
   schema.ts            JSON extraction and JSON Schema checks (ajv)
   log.ts               in-memory request log and stats
-  config.ts            routes, prices, limits
+  config.ts            named models, routes, prices, limits
   providers/           one adapter per API format, plus the mock
-test/                  vitest: router paths, provider wire formats, HTTP API
+bench/                 structured-output benchmark: tasks, runner, grader, report
+test/                  vitest: router paths, model aliases, provider wire formats, HTTP API, benchmark
+```
+
+## Benchmark
+
+[`bench/`](bench) measures structured-output reliability: 50 extraction and tool-call tasks
+(10 families × 5 cases, all fictional data), each with a JSON Schema and a reference answer.
+For each model it records valid on the first try, valid after one repair turn, correct fields,
+latency and cost.
+
+```bash
+npm run bench -- --models mock/oracle,mock/sloppy   # free dry run, no keys needed
+npm run bench -- --estimate                         # cost estimate for the default lineup
+npm run bench -- --repeat 3 --max-usd 8             # real run (needs OPENROUTER_API_KEY)
+npm run bench -- --with-direct                      # also run each model on its vendor's API
+npm run bench:report -- bench/results/<file>.json   # Markdown leaderboard
 ```
 
 ## Tests
@@ -151,7 +192,8 @@ to check each provider's request and response format.
 - [ ] Routing by measured latency and success rate, not only fixed order
 - [ ] Per-caller API keys and budgets
 - [ ] Response caching for identical requests
-- [ ] An eval script that measures JSON-validity rate per model on a fixed prompt set
+- [x] A benchmark that measures JSON-validity rate per model on a fixed task set
+- [x] Named models that go through OpenRouter while experimental and the vendor API once proven
 
 ## License
 
